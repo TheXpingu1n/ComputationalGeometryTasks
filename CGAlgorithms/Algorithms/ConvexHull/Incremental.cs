@@ -31,6 +31,9 @@ namespace CGAlgorithms.Algorithms.ConvexHull
         {
             outPoints = new List<Point>();
 
+            if (points == null || points.Count == 0)
+                return;
+
             // Initialization: find 3 non-collinear points (p1, p2, p3)
             Point p1 = points[0];
             int idx2 = -1, idx3 = -1;
