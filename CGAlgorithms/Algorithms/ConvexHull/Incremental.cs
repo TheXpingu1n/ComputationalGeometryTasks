@@ -56,22 +56,22 @@ namespace CGAlgorithms.Algorithms.ConvexHull
             Point p2 = points[idx2];
             for (int i = idx2 + 1; i < points.Count; i++)
             {
-                if (Math.Abs(Cross(p1, p2, points[i])) > 1e-9)
+                if (Math.Abs(HelperMethods.CrossProduct(p1.Vector(p2), p1.Vector(points[i]))) > 1e-9)
                 {
                     idx3 = i;
                     break;
                 }
             }
 
-           
+
             if (idx3 == -1)
             {
                 Point minP = p1, maxP = p1;
                 for (int i = 1; i < points.Count; i++)
                 {
-                    if (points[i].X < minP.X || (points[i].X == minP.X && points[i].Y < minP.Y)) 
+                    if (points[i].X < minP.X || (points[i].X == minP.X && points[i].Y < minP.Y))
                         minP = points[i];
-                    if (points[i].X > maxP.X || (points[i].X == maxP.X && points[i].Y > maxP.Y)) 
+                    if (points[i].X > maxP.X || (points[i].X == maxP.X && points[i].Y > maxP.Y))
                         maxP = points[i];
                 }
                 outPoints.Add(minP);
@@ -91,7 +91,7 @@ namespace CGAlgorithms.Algorithms.ConvexHull
             hull.Add(new Node(p2, GetAngle(p2, cenX, cenY)));
             hull.Add(new Node(p3, GetAngle(p3, cenX, cenY)));
 
-            
+
             for (int i = 1; i < points.Count; i++)
             {
                 if (i == idx2 || i == idx3)
@@ -112,19 +112,19 @@ namespace CGAlgorithms.Algorithms.ConvexHull
                     replaced = true;
                 }
 
-              
+
                 Node pl = Prev(hull, cur);
                 Node pr = Next(hull, cur);
 
                 // If p is inside or on the edge pl -> pr, skip it
-                if (!replaced && Cross(pl.P, pr.P, p) >= -1e-9)
+                if (!replaced && HelperMethods.CrossProduct(pl.P.Vector(pr.P), pl.P.Vector(p)) >= -1e-9)
                     continue;
 
                 // Walk backwards to find supporting point pl
                 while (hull.Count > 2)
                 {
                     Node before = Prev(hull, pl);
-                    if (Cross(before.P, pl.P, p) <= 1e-9)
+                    if (HelperMethods.CrossProduct(before.P.Vector(pl.P), before.P.Vector(p)) <= 1e-9)
                     {
                         hull.Remove(pl);
                         pl = before;
@@ -137,7 +137,7 @@ namespace CGAlgorithms.Algorithms.ConvexHull
                 while (hull.Count > 2)
                 {
                     Node after = Next(hull, pr);
-                    if (Cross(pr.P, after.P, p) <= 1e-9)
+                    if (HelperMethods.CrossProduct(pr.P.Vector(after.P), pr.P.Vector(p)) <= 1e-9)
                     {
                         hull.Remove(pr);
                         pr = after;
@@ -145,7 +145,7 @@ namespace CGAlgorithms.Algorithms.ConvexHull
                     else break;
                 }
 
-              
+
                 hull.Add(cur);
             }
 
@@ -159,11 +159,6 @@ namespace CGAlgorithms.Algorithms.ConvexHull
             return a < 0 ? a + 2 * Math.PI : a;
         }
 
-        double Cross(Point a, Point b, Point c)
-        {
-            return (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
-        }
-
         double distance_squared(Point p, double cx, double cy)
         {
             double dx = p.X - cx, dy = p.Y - cy;
@@ -172,7 +167,7 @@ namespace CGAlgorithms.Algorithms.ConvexHull
 
         Node Prev(SortedSet<Node> hull, Node n)
         {
-            if (n.Angle <= hull.Min.Angle) 
+            if (n.Angle <= hull.Min.Angle)
                 return hull.Max;
             bool existed = hull.Remove(n);
             Node res = hull.GetViewBetween(hull.Min, n).Max;

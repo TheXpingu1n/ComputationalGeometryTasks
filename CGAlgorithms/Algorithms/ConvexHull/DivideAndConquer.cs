@@ -39,11 +39,6 @@ namespace CGAlgorithms.Algorithms.ConvexHull
             outPoints = convexHull(unique_points);
         }
 
-        private double Cross(Point x, Point y, Point z)
-        {
-            return (y.X - x.X) * (z.Y - x.Y) - (y.Y - x.Y) * (z.X - x.X);
-        }
-
         private double distance_squared(Point x, Point y)
         {
             double dx = x.X - y.X;
@@ -58,7 +53,7 @@ namespace CGAlgorithms.Algorithms.ConvexHull
 
             if (pts.Count == 3)
             {
-                double c = Cross(pts[0], pts[1], pts[2]);
+                double c = HelperMethods.CrossProduct(pts[0].Vector(pts[1]), pts[0].Vector(pts[2]));
                 if (Math.Abs(c) <= 1e-9) // if c == 0 (3 points are collinear)
                     return new List<Point> { pts[0], pts[2] };
 
@@ -83,7 +78,7 @@ namespace CGAlgorithms.Algorithms.ConvexHull
 
         private bool CanMove(Point pivot, Point curr, Point next, int sign)
         {
-            double c = Cross(pivot, curr, next) * sign;
+            double c = HelperMethods.CrossProduct(pivot.Vector(curr), pivot.Vector(next)) * sign;
             return c > 1e-9 || (Math.Abs(c) <= 1e-9 && distance_squared(pivot, next) > distance_squared(pivot, curr));
         }
 
@@ -108,7 +103,7 @@ namespace CGAlgorithms.Algorithms.ConvexHull
                     b %= m;
                     finish = false;
                 }
-                if (finish) 
+                if (finish)
                     break;
             }
             return (a, b);
