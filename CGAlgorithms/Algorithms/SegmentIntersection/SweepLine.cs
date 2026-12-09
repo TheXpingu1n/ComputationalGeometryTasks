@@ -86,29 +86,43 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
                 {
                     AddUniquePoint(outPoints, ev.Pt);
 
+                    // Collect all segments intersecting at this exact point
+                    HashSet<int> bundle = new HashSet<int> { ev.Seg1, ev.Seg2 };
+                    while (events.Count > 0 && events.Min.Type == 1 && events.Min.Pt.Equals(ev.Pt))
+                    {
+                        Event samePtEv = events.Min;
+                        events.Remove(samePtEv);
+                        bundle.Add(samePtEv.Seg1);
+                        bundle.Add(samePtEv.Seg2);
+                    }
+
                     // Remove before crossing, then re-insert after so their slope order flips
                     afterEvent = false;
-                    bool had1 = RemoveSeg(ev.Seg1);
-                    bool had2 = RemoveSeg(ev.Seg2);
+                    List<int> removed = new List<int>();
+                    foreach (int segId in bundle)
+                    {
+                        if (RemoveSeg(segId))
+                            removed.Add(segId);
+                    }
 
                     afterEvent = true;
-                    if (had1 && had2)
+                    if (removed.Count > 0)
                     {
-                        int upper = CompareSegments(ev.Seg1, ev.Seg2) > 0 ? ev.Seg1 : ev.Seg2;
-                        int lower = upper == ev.Seg1 ? ev.Seg2 : ev.Seg1;
+                        int upper = removed[0];
+                        int lower = removed[0];
+                        for (int i = 1; i < removed.Count; i++)
+                        {
+                            if (CompareSegments(removed[i], upper) > 0) upper = removed[i];
+                            if (CompareSegments(removed[i], lower) < 0) lower = removed[i];
+                        }
 
                         int above = GetAbove(upper);
                         int below = GetBelow(lower);
-                        status.Add(ev.Seg1);
-                        status.Add(ev.Seg2);
+                        foreach (int segId in removed)
+                            status.Add(segId);
 
                         CheckIntersection(upper, above, ev.Pt);
                         CheckIntersection(lower, below, ev.Pt);
-                    }
-                    else
-                    {
-                        if (had1) status.Add(ev.Seg1);
-                        if (had2) status.Add(ev.Seg2);
                     }
                 }
             }
@@ -138,6 +152,7 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
             afterEvent = !afterEvent;
             bool ok = status.Remove(id);
             afterEvent = !afterEvent;
+            if (!ok) ok = status.RemoveWhere(x => x == id) > 0;
             return ok;
         }
 
@@ -172,7 +187,12 @@ namespace CGAlgorithms.Algorithms.SegmentIntersection
         {
             Point d1 = a.Start.Vector(a.End), d2 = b.Start.Vector(b.End);
             double det = HelperMethods.CrossProduct(d1, d2);
-            if (Math.Abs(det) < 1e-9) return null;
+            if (Math.Abs(det) < 1e-9)
+            {
+                if (a.End.Equals(b.Start)) return a.End;
+                if (b.End.Equals(a.Start)) return b.End;
+                return null;
+            }
 
             Point diff = a.Start.Vector(b.Start);
             double t = HelperMethods.CrossProduct(diff, d2) / det;
