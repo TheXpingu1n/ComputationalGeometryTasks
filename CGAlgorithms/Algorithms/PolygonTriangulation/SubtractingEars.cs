@@ -4,11 +4,19 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace CGAlgorithms.Algorithms.PolygonTriangulation
 {
     class SubtractingEars : Algorithm
     {
+        private class Vertex
+        {
+            public Point Position;
+            public bool IsReflex = false;
+            public bool IsEar = false;
+            
+        }
         public override void Run(List<CGUtilities.Point> points, List<CGUtilities.Line> lines, List<CGUtilities.Polygon> polygons, ref List<CGUtilities.Point> outPoints, ref List<CGUtilities.Line> outLines, ref List<CGUtilities.Polygon> outPolygons)
         {
             if (polygons.Count == 0)
@@ -91,64 +99,144 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
 
             Line l = new Line(prev, minPoint);
             var expectedTurn = HelperMethods.CheckTurn(l, next);
-
-            while (polyLines.Count > 3)
+            // start of the core algorithm
+            LinkedList<Vertex> the_polygon = new LinkedList<Vertex>();
+            foreach(var line in polyLines)
             {
-                num_of_lines = polyLines.Count;
-                bool ear_found = false;
+                the_polygon.AddLast(new Vertex { Position = line.Start });
+            }
 
-                for (int i = 0; i < num_of_lines; ++i)
+            // 1. Classify Reflex vertices
+            var currNode = the_polygon.First;
+            HashSet<LinkedListNode<Vertex>> reflexNodes = new HashSet<LinkedListNode<Vertex>>();
+            while (currNode != null) // O(N)
+            {
+                // Check if currNode is NOT convex -> add currNode to reflexNodes
+                if (!IsConvex(currNode, the_polygon, expectedTurn))
+                    reflexNodes.Add(currNode);
+
+                currNode = currNode.Next;
+            }
+
+            // 2. Classify initial Ears
+            currNode = the_polygon.First;
+            HashSet<LinkedListNode<Vertex>> earNodes = new HashSet<LinkedListNode<Vertex>>();
+            while (currNode != null) // O(N^2) total
+            {
+                // Check if currNode is an ear -> add currNode to earNodes 
+                if (IsEar(currNode, the_polygon, reflexNodes, expectedTurn)) // O(N), as we check all reflex vertices only
+                    earNodes.Add(currNode);
+                currNode = currNode.Next;
+            }
+
+            while (the_polygon.Count > 3 && earNodes.Count > 0) // O(N^2)
+            {
+                // 1. Pop one ear node from earNodes
+                LinkedListNode<Vertex> earNode = earNodes.First();
+                earNodes.Remove(earNode);
+
+                // 2. Get its prev and next neighbors in polygon before removing it
+                var prev_vertex = GetPrev(earNode, the_polygon);
+                var next_vertex = GetNext(earNode, the_polygon);
+
+                // 3. Add the new diagonal (prev -> next) to outLines
+                outLines.Add(new Line(prev_vertex.Value.Position, next_vertex.Value.Position));
+
+                // 4. Remove curr from polygon
+                the_polygon.Remove(earNode);
+
+                // 5. Update prev and next vertices using UpdateVertex
+                UpdateVertex(prev_vertex, the_polygon, reflexNodes, earNodes, expectedTurn);
+                UpdateVertex(next_vertex, the_polygon, reflexNodes, earNodes, expectedTurn);
+            }
+
+
+
+        }
+
+        private LinkedListNode<Vertex> GetPrev(LinkedListNode<Vertex> node, LinkedList<Vertex> polygon)
+        {
+            if (node.Previous == null)
+                return polygon.Last;
+            else
+                return node.Previous;
+        }
+
+        private LinkedListNode<Vertex> GetNext(LinkedListNode<Vertex> node, LinkedList<Vertex> polygon)
+        {
+            if (node.Next == null)
+                return polygon.First;
+            else
+                return node.Next;
+        }
+
+        private bool IsConvex(LinkedListNode<Vertex> node, LinkedList<Vertex> polygon, Enums.TurnType expectedTurn)
+        {
+            var prev = GetPrev(node, polygon).Value.Position;
+            var next = GetNext(node, polygon).Value.Position;
+            var curr = node.Value.Position;
+            var turn = HelperMethods.CheckTurn(new Line(prev, curr), next);
+            if (turn == expectedTurn && turn != Enums.TurnType.Colinear)
+            {
+                node.Value.IsReflex = false;
+                return true;
+            }
+            else
+            {
+                node.Value.IsReflex = true;
+                return false;
+            }
+        }
+
+        private bool IsEar(LinkedListNode<Vertex> node, LinkedList<Vertex> polygon, HashSet<LinkedListNode<Vertex>> reflexNodes, Enums.TurnType expectedTurn)
+        {
+            if (!IsConvex(node, polygon, expectedTurn))
+            {
+                node.Value.IsEar = false;
+                return false;
+            }
+            else
+            {
+                var prev = GetPrev(node, polygon).Value.Position;
+                var next = GetNext(node, polygon).Value.Position;
+                var curr = node.Value.Position;
+
+                foreach (var r_node in reflexNodes)
                 {
-                    int next_idx = (i + 1) % num_of_lines;
-                    Point prev_point = polyLines[i].Start;
-                    Point curr_point = polyLines[i].End;
-                    Point next_point = polyLines[next_idx].End;
-
-                    var turn = HelperMethods.CheckTurn(polyLines[i], next_point);
-                    if (turn == expectedTurn && turn != Enums.TurnType.Colinear)
+                    var r_point = r_node.Value.Position;
+                    if(r_point.Equals(curr) || r_point.Equals(prev) || r_point.Equals(next))
                     {
-                        bool is_ear = true;
-                        for (int j = 0; j < num_of_lines; ++j)
-                        {
-                            Point p = polyLines[j].Start;
-                            if (prev_point.Equals(p) || curr_point.Equals(p) || next_point.Equals(p))
-                            {
-                                continue;
-                            }
-
-                            if (HelperMethods.PointInTriangle(p, prev_point, curr_point, next_point) != Enums.PointInPolygon.Outside)
-                            {
-                                is_ear = false;
-                                break;
-                            }
-                        }
-
-                        if (is_ear)
-                        {
-                            Line newDiagonal = new Line(prev_point, next_point);
-                            outLines.Add(newDiagonal);
-
-                            if (i == num_of_lines - 1)
-                            {
-                                polyLines.RemoveAt(i);
-                                polyLines[0] = newDiagonal;
-                            }
-                            else
-                            {
-                                polyLines[i] = newDiagonal;
-                                polyLines.RemoveAt(next_idx);
-                            }
-
-                            ear_found = true;
-                            break;
-                        }
+                        continue;
+                    }
+                    
+                    if(HelperMethods.PointInTriangle(r_point, prev, curr, next) != Enums.PointInPolygon.Outside)
+                    {
+                        node.Value.IsEar = false;
+                        return false;
                     }
                 }
+                node.Value.IsEar = true;
+                return true;
 
-                if (!ear_found)
+            }
+        }
+        private void UpdateVertex(LinkedListNode<Vertex> node, LinkedList<Vertex> polygon, HashSet<LinkedListNode<Vertex>> reflexNodes, HashSet<LinkedListNode<Vertex>> earNodes, Enums.TurnType expectedTurn)
+        {
+            if(reflexNodes.Contains(node))
+            {
+                if(IsConvex(node, polygon, expectedTurn))
                 {
-                    break;
-                }
+                    reflexNodes.Remove(node);
+                } 
+            }
+
+            if (IsEar(node, polygon, reflexNodes, expectedTurn))
+            {
+                earNodes.Add(node);
+            }
+            else
+            {
+                earNodes.Remove(node);
             }
         }
 
