@@ -12,35 +12,52 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
     {
         public override void Run(List<CGUtilities.Point> points, List<CGUtilities.Line> lines, List<CGUtilities.Polygon> polygons, ref List<CGUtilities.Point> outPoints, ref List<CGUtilities.Line> outLines, ref List<CGUtilities.Polygon> outPolygons)
         {
+            if (outLines == null)
+            {
+                outLines = new List<CGUtilities.Line>();
+            }
 
             if (polygons == null)
-            { 
-                return; 
+            {
+                return;
             }
 
             foreach (Polygon poly in polygons)
             {
-                if (poly == null || poly.lines == null || poly.lines.Count < 4)
-                    continue; // triangle is already monotone
-
-                // vertices counter-clockwise
-                List<Point> verts = poly.lines.Select(l => l.Start).ToList();
-                int n = verts.Count;
-
-                double area = 0;
-                for (int i = 0; i < n; i++)
+                if (poly == null || poly.lines == null || poly.lines.Count < 3)
                 {
-                    area += HelperMethods.CrossProduct(verts[i], verts[(i + 1) % n]);
+                    continue;
                 }
 
-                if (area < 0)
+                // keep original polygon edges in the output
+                outLines.AddRange(poly.lines);
+
+                if (poly.lines.Count < 4)
                 {
-                    verts.Reverse();
+                    continue; // already monotone
                 }
-                Point[] V = verts.ToArray();
 
+                Point[] V = poly.lines.Select(l => l.Start).ToArray();
+                int n = V.Length;
 
-                // a is above b: higher Y, or same Y and smaller X
+                // orient counter-clockwise using bottom-leftmost vertex
+                int minIdx = 0;
+                for (int i = 1; i < n; i++)
+                {
+                    if (V[i].Y < V[minIdx].Y || (Math.Abs(V[i].Y - V[minIdx].Y) < Constants.Epsilon && V[i].X < V[minIdx].X))
+                    {
+                        minIdx = i;
+                    }
+                }
+                int pMin = (minIdx - 1 + n) % n;
+                int nMin = (minIdx + 1) % n;
+                if (HelperMethods.CheckTurn(new Line(V[pMin], V[minIdx]), V[nMin]) == Enums.TurnType.Right)
+                {
+                    Array.Reverse(V);
+                }
+
+                double currentY = double.PositiveInfinity;
+
                 bool Above(Point a, Point b)
                 {
                     if (Math.Abs(a.Y - b.Y) < Constants.Epsilon)
@@ -50,7 +67,6 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                     return a.Y > b.Y;
                 }
 
-                // x of edge e (V[e] -> V[e+1]) at height y
                 double XAt(int e, double y)
                 {
                     Point a = V[e], b = V[(e + 1) % n];
@@ -61,23 +77,23 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                     return a.X + (y - a.Y) * (b.X - a.X) / (b.Y - a.Y);
                 }
 
-                // order of two edges living in the status structure at the same time
                 int CompareEdges(int e, int f)
                 {
                     if (e == f)
-                    { 
-                        return 0; 
+                    {
+                        return 0;
                     }
 
-                    Point ea = V[e];
-                    Point eb = V[(e + 1) % n];
-                    Point fa = V[f], fb = V[(f + 1) % n];
+                    double xe = XAt(e, currentY);
+                    double xf = XAt(f, currentY);
 
-                    double low = Math.Max(Math.Min(ea.Y, eb.Y), Math.Min(fa.Y, fb.Y));
-                    double high = Math.Min(Math.Max(ea.Y, eb.Y), Math.Max(fa.Y, fb.Y));
-
-                    double y = (low + high) / 2;
-                    double xe = XAt(e, y), xf = XAt(f, y);
+                    if (Math.Abs(xe - xf) < Constants.Epsilon)
+                    {
+                        // break ties slightly below currentY along sweep direction
+                        double yProbe = currentY - 1e-4;
+                        xe = XAt(e, yProbe);
+                        xf = XAt(f, yProbe);
+                    }
 
                     if (xe < xf - Constants.Epsilon)
                     {
@@ -90,89 +106,92 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                     return e.CompareTo(f);
                 }
 
-                // treap
+                // status structure (treap)
                 int[] tL = new int[n];
                 int[] tR = new int[n];
                 int[] tPri = new int[n];
+                bool[] inTree = new bool[n];
 
                 int root = -1;
                 Random rnd = new Random(12345);
 
                 void TSplit(int t, int key, out int l, out int r)
                 {
-                    if (t == -1) 
+                    if (t == -1)
                     {
-                        l = -1; r = -1;
-                        return; 
+                        l = -1;
+                        r = -1;
+                        return;
                     }
                     if (CompareEdges(t, key) < 0)
                     {
                         int a, b;
                         TSplit(tR[t], key, out a, out b);
-                        tR[t] = a; l = t; r = b;
+                        tR[t] = a;
+                        l = t;
+                        r = b;
                     }
                     else
                     {
                         int a, b;
                         TSplit(tL[t], key, out a, out b);
-                        tL[t] = b; l = a; r = t;
+                        tL[t] = b;
+                        l = a;
+                        r = t;
                     }
                 }
 
                 int TMerge(int a, int b)
                 {
-                    if (a == -1)
-                    {
-                        return b;
-                    }
-                    if (b == -1)
-                    {
-                        return a;
-                    }
-                    if (tPri[a] > tPri[b]) 
+                    if (a == -1) return b;
+                    if (b == -1) return a;
+
+                    if (tPri[a] > tPri[b])
                     {
                         tR[a] = TMerge(tR[a], b);
-                        return a; 
+                        return a;
                     }
                     tL[b] = TMerge(a, tL[b]);
                     return b;
                 }
 
-                int TRemoveMin(int t)
+                int TRemove(int t, int target)
                 {
-                    if (tL[t] == -1)
+                    if (t == -1) return -1;
+                    if (t == target)
                     {
-                        return tR[t];
+                        return TMerge(tL[t], tR[t]);
                     }
-                    tL[t] = TRemoveMin(tL[t]);
+                    if (CompareEdges(target, t) < 0)
+                    {
+                        tL[t] = TRemove(tL[t], target);
+                    }
+                    else
+                    {
+                        tR[t] = TRemove(tR[t], target);
+                    }
                     return t;
                 }
 
                 void TInsert(int e)
                 {
-                    tL[e] = -1; tR[e] = -1; tPri[e] = rnd.Next();
+                    if (inTree[e]) return;
+                    tL[e] = -1;
+                    tR[e] = -1;
+                    tPri[e] = rnd.Next();
                     int a, b;
                     TSplit(root, e, out a, out b);
                     root = TMerge(TMerge(a, e), b);
+                    inTree[e] = true;
                 }
 
                 void TDelete(int e)
                 {
-                    int a, b;
-                    TSplit(root, e, out a, out b);   // a: < e, b: >= e
-                    if (b != -1)
-                    {
-                        int m = b;
-                        while (tL[m] != -1) m = tL[m];
-                        if (m == e)
-                        {
-                            b = TRemoveMin(b);
-                        }
-                    }
-                    root = TMerge(a, b);
+                    if (!inTree[e]) return;
+                    root = TRemove(root, e);
+                    inTree[e] = false;
                 }
 
-                // edge directly to the left of point p (-1 if none)
                 int TFindLeft(Point p)
                 {
                     int best = -1;
@@ -181,7 +200,8 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                     {
                         if (XAt(t, p.Y) < p.X - Constants.Epsilon)
                         {
-                            best = t; t = tR[t];
+                            best = t;
+                            t = tR[t];
                         }
                         else
                         {
@@ -191,13 +211,13 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                     return best;
                 }
 
-                // classify vertices: 0 start, 1 split, 2 end, 3 merge, 4 regular
                 const int START = 0, SPLIT = 1, END = 2, MERGE = 3, REGULAR = 4;
                 int[] type = new int[n];
-                
+
                 for (int i = 0; i < n; i++)
                 {
-                    int p = (i - 1 + n) % n, nx = (i + 1) % n;
+                    int p = (i - 1 + n) % n;
+                    int nx = (i + 1) % n;
                     bool prevAbove = Above(V[p], V[i]);
                     bool nextAbove = Above(V[nx], V[i]);
                     bool convex = HelperMethods.CheckTurn(new Line(V[p], V[i]), V[nx]) == Enums.TurnType.Left;
@@ -216,26 +236,15 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                     }
                 }
 
-                // event queue: top to bottom
                 int[] order = Enumerable.Range(0, n).ToArray();
                 Array.Sort(order, (a, b) =>
                 {
-                    if (a == b)
-                    {
-                        return 0;
-                    }
-                    if (Above(V[a], V[b]))
-                    {
-                        return -1;
-                    }
-                    if (Above(V[b], V[a]))
-                    {
-                        return 1;
-                    }
+                    if (a == b) return 0;
+                    if (Above(V[a], V[b])) return -1;
+                    if (Above(V[b], V[a])) return 1;
                     return 0;
                 });
 
-                // sweep
                 int[] helper = new int[n];
                 for (int i = 0; i < n; i++)
                 {
@@ -244,6 +253,7 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
 
                 foreach (int i in order)
                 {
+                    currentY = V[i].Y;
                     int prev = (i - 1 + n) % n;
                     int j;
 
@@ -255,7 +265,7 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                             break;
 
                         case END:
-                            if (type[helper[prev]] == MERGE)
+                            if (helper[prev] != -1 && type[helper[prev]] == MERGE)
                             {
                                 outLines.Add(new Line(V[i], V[helper[prev]]));
                             }
@@ -264,7 +274,7 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
 
                         case SPLIT:
                             j = TFindLeft(V[i]);
-                            if (j >= 0)
+                            if (j >= 0 && helper[j] != -1)
                             {
                                 outLines.Add(new Line(V[i], V[helper[j]]));
                                 helper[j] = i;
@@ -274,13 +284,13 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                             break;
 
                         case MERGE:
-                            if (type[helper[prev]] == MERGE)
+                            if (helper[prev] != -1 && type[helper[prev]] == MERGE)
                             {
                                 outLines.Add(new Line(V[i], V[helper[prev]]));
                             }
                             TDelete(prev);
                             j = TFindLeft(V[i]);
-                            if (j >= 0)
+                            if (j >= 0 && helper[j] != -1)
                             {
                                 if (type[helper[j]] == MERGE)
                                 {
@@ -291,9 +301,9 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                             break;
 
                         case REGULAR:
-                            if (Above(V[prev], V[i])) // interior is to the right of V[i]
+                            if (Above(V[prev], V[i]))
                             {
-                                if (type[helper[prev]] == MERGE)
+                                if (helper[prev] != -1 && type[helper[prev]] == MERGE)
                                 {
                                     outLines.Add(new Line(V[i], V[helper[prev]]));
                                 }
@@ -304,7 +314,7 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                             else
                             {
                                 j = TFindLeft(V[i]);
-                                if (j >= 0)
+                                if (j >= 0 && helper[j] != -1)
                                 {
                                     if (type[helper[j]] == MERGE)
                                     {
@@ -318,7 +328,6 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                 }
             }
         }
-        
 
         public override string ToString()
         {
