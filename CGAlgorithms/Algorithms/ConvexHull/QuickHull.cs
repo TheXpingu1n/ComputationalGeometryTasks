@@ -41,10 +41,10 @@ namespace CGAlgorithms.Algorithms.ConvexHull
                     southemost = point;
                 }
             }
-            var sw = new List<Point>(); //  between Leftmost and Southemost
-            var se = new List<Point>(); //  between Southemost and Rightmost
-            var ne = new List<Point>(); //  between Rightmost and Northemost
-            var nw = new List<Point>(); //  between Northemost and Leftmost
+            var sw = new List<Point>(); //  between Leftmost and Southemost (south-west)
+            var se = new List<Point>(); //  between Southemost and Rightmost (south-east)
+            var ne = new List<Point>(); //  between Rightmost and Northemost (north-east)
+            var nw = new List<Point>(); //  between Northemost and Leftmost (north-west)
 
             foreach (var point in points)
             {
@@ -54,7 +54,7 @@ namespace CGAlgorithms.Algorithms.ConvexHull
                 {
                     continue;
                 }
-                
+                //ccw: leftmost → southemost → rightmost → northemost → leftmost
                 if (HelperMethods.CheckTurn(leftmost.Vector(southemost), leftmost.Vector(point)) == 
                     Enums.TurnType.Right)
                 {
@@ -101,8 +101,8 @@ namespace CGAlgorithms.Algorithms.ConvexHull
                     farthestPoint = point;
                 }
             }
-            var leftSet1 = new List<Point>();
-            var leftSet2 = new List<Point>();
+            var leftSet1 = new List<Point>(); // must be rightset1, but was confused while implementing
+            var leftSet2 = new List<Point>(); // must be rightset2 too
             foreach (var point in points)
             {
                 if (point.Equals(farthestPoint)) continue;

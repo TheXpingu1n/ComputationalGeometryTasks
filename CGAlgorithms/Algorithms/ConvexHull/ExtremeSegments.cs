@@ -68,6 +68,7 @@ namespace CGAlgorithms.Algorithms.ConvexHull
                     }
                 }
             return;  
+            // n^3
         }
 
         public override string ToString()

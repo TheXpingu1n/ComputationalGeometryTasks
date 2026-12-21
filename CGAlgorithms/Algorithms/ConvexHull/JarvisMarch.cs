@@ -26,13 +26,13 @@ namespace CGAlgorithms.Algorithms.ConvexHull
             var v = minPoint; // my current point
             do
             {
-                var s = minPoint;
+                var s = minPoint; // my candidate
                 foreach (var p in points)
                 {
                     if (p.Equals(v)) continue; // skip the current point
                     if (s.Equals(v))
                     {
-                        s = p;
+                        s = p; // make the candidate different to compare it with another point p next turn
                         continue;
                     }
                     
