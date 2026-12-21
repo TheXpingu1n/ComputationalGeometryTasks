@@ -223,14 +223,36 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
         }
         private void UpdateVertex(LinkedListNode<Vertex> node, LinkedList<Vertex> polygon, HashSet<LinkedListNode<Vertex>> reflexNodes, HashSet<LinkedListNode<Vertex>> earNodes, Enums.TurnType expectedTurn)
         {
-            if (reflexNodes.Contains(node))
+            if (polygon.Count <= 3 || node.List == null)
+                return;
+
+            var prev = GetPrev(node, polygon);
+            var next = GetNext(node, polygon);
+            var turn = HelperMethods.CheckTurn(new Line(prev.Value.Position, node.Value.Position), next.Value.Position);
+
+            if (turn == Enums.TurnType.Colinear)
             {
-                if (IsConvex(node, polygon, expectedTurn))
-                {
-                    reflexNodes.Remove(node);
-                }
+                reflexNodes.Remove(node);
+                earNodes.Remove(node);
+                polygon.Remove(node);
+
+                UpdateVertex(prev, polygon, reflexNodes, earNodes, expectedTurn);
+                UpdateVertex(next, polygon, reflexNodes, earNodes, expectedTurn);
+                return;
             }
-           // we can write "else return;" as it is reflex so no need for checking if is it ear
+
+            bool isConvex = (turn == expectedTurn);
+            node.Value.IsReflex = !isConvex;
+
+            if (!isConvex)
+            {
+                reflexNodes.Add(node);
+                earNodes.Remove(node);
+                node.Value.IsEar = false;
+                return;
+            }
+
+            reflexNodes.Remove(node);
 
             if (IsEar(node, polygon, reflexNodes, expectedTurn))
             {
@@ -241,6 +263,28 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                 earNodes.Remove(node);
             }
         }
+
+        /**     private void UpdateVertex(LinkedListNode<Vertex> node, LinkedList<Vertex> polygon, HashSet<LinkedListNode<Vertex>> reflexNodes, HashSet<LinkedListNode<Vertex>> earNodes, Enums.TurnType expectedTurn)
+             {
+                 if (reflexNodes.Contains(node))
+                 {
+                     if (IsConvex(node, polygon, expectedTurn))
+                     {
+                         reflexNodes.Remove(node);
+                     }
+                 }
+                 // we can write "else return;" as it is reflex so no need for checking if is it ear
+
+                
+                 if (IsEar(node, polygon, reflexNodes, expectedTurn))
+                 {
+                     earNodes.Add(node);
+                 }
+                 else
+                 {
+                     earNodes.Remove(node);
+                 }
+             } **/
 
         public override string ToString()
         {
