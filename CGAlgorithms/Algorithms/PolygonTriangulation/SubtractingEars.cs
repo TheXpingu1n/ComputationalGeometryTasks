@@ -13,7 +13,7 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
         private class Vertex
         {
             public Point Position;
-            public bool IsReflex = false;
+            public bool IsReflex = false; // redundant, not important as we check convexity using a function
             public bool IsEar = false;
             
         }
