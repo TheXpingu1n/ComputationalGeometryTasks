@@ -27,9 +27,9 @@ Computes the smallest convex polygon enclosing a given set of 2D points:
 Decomposes simple polygons into non-overlapping triangles by inserting internal diagonals:
 
 * **Subtracting Ears / Ear Clipping** (`SubtractingEars.cs`) — Optimized **$O(n^2)$** implementation utilizing a circular `LinkedList` for $O(1)$ vertex removal and `HashSet` tracking for reflex and ear vertices, with collinear edge merging and automatic CW/CCW orientation detection.
-* **Inserting Diagonals** (`InsertingDiagonals.cs`) — Recursive divide-and-conquer triangulation using extreme vertices.
-* **Monotone Partitioning** (`MonotonePartitioning.cs`) — Decomposes an arbitrary simple polygon into $y$-monotone pieces via sweep-line vertex classification.
-* **Monotone Triangulation** (`MonotoneTriangulation.cs`) — Triangulates a $y$-monotone polygon in $O(n)$ time using a greedy stack-based approach.
+* **Inserting Diagonals** (`InsertingDiagonals.cs`) — Recursive divide-and-conquer triangulation using extreme vertices. (*not implemented*)
+* **Monotone Partitioning** (`MonotonePartitioning.cs`) — Decomposes an arbitrary simple polygon into $y$-monotone pieces via sweep-line vertex classification. 
+* **Monotone Triangulation** (`MonotoneTriangulation.cs`) — Triangulates a $y$-monotone polygon in $O(n)$ time using a greedy stack-based approach. (*not implemented*)
 
 ---
 
