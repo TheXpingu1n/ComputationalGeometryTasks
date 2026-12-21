@@ -149,8 +149,9 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
                 UpdateVertex(prev_vertex, the_polygon, reflexNodes, earNodes, expectedTurn);
                 UpdateVertex(next_vertex, the_polygon, reflexNodes, earNodes, expectedTurn);
             }
-
-
+            int counts = outLines.Count;
+            Console.WriteLine($"Number of diagonals: {counts}");
+            
 
         }
 
