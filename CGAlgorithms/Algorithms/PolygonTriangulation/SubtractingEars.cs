@@ -223,13 +223,14 @@ namespace CGAlgorithms.Algorithms.PolygonTriangulation
         }
         private void UpdateVertex(LinkedListNode<Vertex> node, LinkedList<Vertex> polygon, HashSet<LinkedListNode<Vertex>> reflexNodes, HashSet<LinkedListNode<Vertex>> earNodes, Enums.TurnType expectedTurn)
         {
-            if(reflexNodes.Contains(node))
+            if (reflexNodes.Contains(node))
             {
-                if(IsConvex(node, polygon, expectedTurn))
+                if (IsConvex(node, polygon, expectedTurn))
                 {
                     reflexNodes.Remove(node);
-                } 
+                }
             }
+           // we can write "else return;" as it is reflex so no need for checking if is it ear
 
             if (IsEar(node, polygon, reflexNodes, expectedTurn))
             {
