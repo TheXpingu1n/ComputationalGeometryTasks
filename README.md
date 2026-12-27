@@ -1,92 +1,129 @@
-# Computational Geometry Algorithms
+# Computational Geometry Tasks
 
-A C# implementation of fundamental **Computational Geometry** algorithms accompanied by an interactive **WPF visualization canvas** and a **unit testing suite**.
+[![.NET Framework 4.8](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download/dotnet-framework/net48)
+[![Platform](https://img.shields.io/badge/platform-Windows%20WPF-0078D4?logo=windows&logoColor=white)](https://learn.microsoft.com/windows/apps/wpf/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
----
+A C# collection of computational geometry algorithms with a desktop WPF visualizer. Draw points, line segments, and polygons, load sample datasets, and inspect algorithm output on an interactive canvas.
 
-## Implemented Algorithms
+<div align="center">
+  <img src="1.png" alt="Convex hull visualizer preview" width="49%">
+  <img src="2.png" alt="Computational geometry visualizer preview" width="49%">
+  <img src="3.png" alt="Polygon or segment algorithm preview" width="49%">
+  <img src="4.png" alt="Algorithm result preview" width="49%">
+</div>
 
-### 1. Convex Hull (`CGAlgorithms/Algorithms/ConvexHull/`)
+## Features
 
-Computes the smallest convex polygon enclosing a given set of 2D points:
+- **Convex hull algorithms**
+  - Extreme Points
+  - Extreme Segments
+  - Jarvis March
+  - Graham Scan
+  - Incremental Hull
+  - QuickHull
+  - Divide and Conquer
+- **Segment intersection**
+  - Sweep-line intersection detection
+- **Polygon processing**
+  - Subtracting Ears triangulation
+  - Monotone Partitioning
+- **Interactive WPF canvas**
+  - Draw and clear shapes
+  - Save and load `.cgds` datasets
+  - Run an algorithm and compare the result with the source geometry
+- **Unit tests**
+  - MSTest coverage for hull implementations and geometry utilities
 
-* **Extreme Points** (`ExtremePoints.cs`) — Filters out points lying inside triangles formed by any three other points.
-* **Extreme Segments** (`ExtremeSegments.cs`) — Identifies hull edges where all remaining points lie on one side.
-* **Jarvis March / Gift Wrapping** (`JarvisMarch.cs`) — Iteratively wraps around the point set in $O(nh)$ time.
-* **Graham Scan** (`GrahamScan.cs`) — Sorts points by polar angle and maintains a stack of left turns in $O(n \log n)$ time.
-* **Incremental** (`Incremental.cs`) — Inserts points sequentially and updates upper/lower tangent hulls.
-* **QuickHull** (`QuickHull.cs`) — Divide-and-conquer hull construction inspired by QuickSort.
-* **Divide and Conquer** (`DivideAndConquer.cs`) — Recursively splits sorted points and merges sub-hulls via upper and lower tangents in $O(n \log n)$ time.
+> [!NOTE]
+> `Inserting Diagonals` and `Monotone Triangulation` are included in the solution UI as placeholders and are not implemented yet.
 
-### 2. Segment Intersection (`CGAlgorithms/Algorithms/SegmentIntersection/`)
-
-* **Bentley–Ottmann Sweep Line** (`SweepLine.cs`) — Detects all intersection points among a set of line segments using an event queue and active status structure (balanced BST / `OrderedSet`).
-
-### 3. Polygon Triangulation (`CGAlgorithms/Algorithms/PolygonTriangulation/`)
-
-Decomposes simple polygons into non-overlapping triangles by inserting internal diagonals:
-
-* **Subtracting Ears / Ear Clipping** (`SubtractingEars.cs`) — Optimized **$O(n^2)$** implementation utilizing a circular `LinkedList` for $O(1)$ vertex removal and `HashSet` tracking for reflex and ear vertices, with collinear edge merging and automatic CW/CCW orientation detection.
-* **Inserting Diagonals** (`InsertingDiagonals.cs`) — Recursive divide-and-conquer triangulation using extreme vertices. (*not implemented*)
-* **Monotone Partitioning** (`MonotonePartitioning.cs`) — Decomposes an arbitrary simple polygon into $y$-monotone pieces via sweep-line vertex classification. 
-* **Monotone Triangulation** (`MonotoneTriangulation.cs`) — Triangulates a $y$-monotone polygon in $O(n)$ time using a greedy stack-based approach. (*not implemented*)
-
----
-
-## Project Structure
+## Repository layout
 
 ```text
 ComputationalGeometryTasks/
-├── CGAlgorithms/                  # Core algorithm implementations
-│   ├── Algorithms/
-│   │   ├── ConvexHull/
-│   │   ├── PolygonTriangulation/
-│   │   └── SegmentIntersection/
-│   └── Algorithm.cs               # Base abstract class for all algorithms
-├── CGUtilities/                   # Geometric primitives, helpers & data structures
-│   ├── Point.cs, Line.cs, Polygon.cs
-│   ├── HelperMethods.cs           # Orientation (CheckTurn), PointInTriangle, etc.
-│   └── DataStructures/            # Wintellect PowerCollections (OrderedSet, RedBlack, etc.)
-├── CGUI/                          # Interactive WPF Canvas for drawing & testing
-├── CGAlgorithmsUnitTest/          # Automated unit tests for Convex Hull algorithms
-├── CGUtilitiesUnitTest/           # Unit tests for geometric primitives & helpers
-├── Polygon/                       # Sample polygon datasets (.cgds)
-├── Y-Monotone/                    # Sample y-monotone polygon datasets (.cgds)
-└── line intersecting/             # Sample segment datasets (.cgds)
+├── CGAlgorithms/             Core algorithm implementations
+│   └── Algorithms/
+│       ├── ConvexHull/
+│       ├── PolygonTriangulation/
+│       └── SegmentIntersection/
+├── CGAlgorithmsUnitTest/     Convex hull unit tests
+├── CGUtilities/              Points, lines, polygons, helpers, and structures
+├── CGUtilitiesUnitTest/      Geometry utility unit tests
+├── CGUI/                     WPF desktop visualizer
+├── CGPackage.sln             Visual Studio solution
+├── Polygon/                  Polygon sample datasets
+├── Y-Monotone/               Monotone polygon sample datasets
+└── line intersecting/        Line-segment sample datasets
 ```
 
----
+## Prerequisites
 
-## Interactive Visualizer (`CGUI`)
+- Windows
+- [Visual Studio 2019 or 2022](https://visualstudio.microsoft.com/) with:
+  - **.NET desktop development** workload
+  - **.NET Framework 4.8 SDK / targeting pack**
+- MSBuild, either through Visual Studio or the Visual Studio Developer Command Prompt
 
-The WPF desktop application lets you draw points, segments, and polygons directly on a canvas—or load existing `.cgds` test files—and visualize algorithm outputs in real time.
+This is a legacy WPF solution targeting **.NET Framework 4.8** and cannot be launched as a cross-platform .NET application.
 
-| Sample Visualizations |  |
-| :---: | :---: |
-| ![Preview 1](1.png) | ![Preview 2](2.png) |
-| ![Preview 3](3.png) | ![Preview 4](4.png) |
+## Run the visualizer
 
----
+```bash
+git clone https://github.com/TheXpingu1n/ComputationalGeometryTasks.git
+cd ComputationalGeometryTasks
+```
 
-## Getting Started
+1. Open `CGPackage.sln` in Visual Studio.
+2. Set `CGUI` as the startup project.
+3. Press **F5** to build and run.
+4. Use **Drawing Mode** to create shapes, or use **Load** to open a `.cgds` file.
+5. Choose an algorithm from the **View** list to display its result.
 
-### Prerequisites
+You can also build the solution from the Visual Studio Developer Command Prompt:
 
-* **Visual Studio 2019 / 2022** (with `.NET desktop development` workload)
-* **.NET Framework** (matching the solution target in `CGPackage.sln`)
+```cmd
+msbuild CGPackage.sln /t:Build /p:Configuration=Debug
+```
 
-### Build & Run
+The visualizer executable is produced at:
 
-1. Clone the repository:
+```text
+CGUI\bin\Debug\CGUI.exe
+```
 
-   ```bash
-   git clone https://github.com/thexpingu1n/computationalgeometrytasks.git
-   ```
-2. Open `CGPackage.sln` in Visual Studio.
-3. Set **`CGUI`** as the Startup Project and press **F5** to launch the interactive visualizer.
-4. Select an algorithm from the **View** dropdown, draw shapes on the canvas (or click **Load** to open `.cgds` files from `Polygon/`, `Y-Monotone/`, or `line intersecting/`).
+## Sample datasets
 
-### Running Unit Tests
+The repository includes ready-to-load `.cgds` files:
 
-1. Open **Test Explorer** in Visual Studio (`Test > Test Explorer`).
-2. Click **Run All Tests** to execute `CGAlgorithmsUnitTest` and `CGUtilitiesUnitTest`.
+| Folder | Geometry |
+| --- | --- |
+| [`Polygon/`](Polygon) | Polygon test shapes |
+| [`Y-Monotone/`](Y-Monotone) | Y-monotone polygon shapes |
+| [`line intersecting/`](line%20intersecting) | Segment intersection datasets |
+
+In **Drawing Mode**, use **Save** to export the current canvas or **Load** to import one of these files.
+
+## Run unit tests
+
+Open `CGPackage.sln` in Visual Studio, open **Test Explorer** with **Test > Test Explorer**, then select **Run All Tests**.
+
+The solution contains:
+
+- `CGAlgorithmsUnitTest` — convex hull implementations
+- `CGUtilitiesUnitTest` — point and line helpers
+
+## Algorithm status
+
+| Category | Implementation | Status |
+| --- | --- | --- |
+| Convex hull | Extreme Points, Extreme Segments, Jarvis March, Graham Scan, Incremental, QuickHull, Divide and Conquer | Available |
+| Segment intersection | Sweep Line | Available |
+| Polygon triangulation | Subtracting Ears | Available |
+| Polygon processing | Monotone Partitioning | Available |
+| Polygon triangulation | Inserting Diagonals | Placeholder |
+| Polygon triangulation | Monotone Triangulation | Placeholder |
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
